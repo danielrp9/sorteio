@@ -1,0 +1,58 @@
+/* Estilos editoriais e microinterações do card 3D de revelação */
+
+.stationery-card {
+  box-shadow: 0 3px 0 #e8e2d9, 0 12px 28px -14px rgba(43, 37, 35, 0.14);
+}
+
+.stationery-button {
+  box-shadow: 0 2px 0 #b34d37;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.stationery-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #b34d37;
+}
+
+.sage-button {
+  box-shadow: 0 2px 0 #376144;
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.sage-button:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #376144;
+}
+
+.flip-scene {
+  perspective: 1200px;
+}
+
+.flip-card {
+  position: relative;
+  width: 100%;
+  min-height: 290px;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-face-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-card {
+    transition: opacity 0.25s ease;
+  }
+}

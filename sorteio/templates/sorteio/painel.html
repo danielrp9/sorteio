@@ -1,0 +1,371 @@
+{% extends "sorteio/base.html" %}
+
+{% block title %}Painel · {{ sorteio.nome }}{% endblock %}
+
+{% block header_action %}
+<form method="post" action="{% url 'sorteio:painel_logout' uuid_admin=sorteio.uuid_admin %}">
+  {% csrf_token %}
+  <button
+    type="submit"
+    class="text-xs font-medium text-muted hover:text-ink px-3 py-1.5 rounded-xl border border-borderwarm bg-white hover:bg-linen/60 transition cursor-pointer"
+  >
+    Bloquear painel
+  </button>
+</form>
+{{ block.super }}
+{% endblock %}
+
+{% block content %}
+{% if messages %}
+  <div class="mb-5 space-y-2">
+    {% for message in messages %}
+      <div class="rounded-2xl border px-4 py-3 text-sm font-medium {% if 'error' in message.tags %}bg-terracotta/10 border-terracotta/30 text-terracotta-dark{% else %}bg-sage-soft border-sage/30 text-sage-dark{% endif %}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<section class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 stationery-card mb-5">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-linen text-muted border border-borderwarm mb-2">
+        Painel do Organizador
+      </span>
+      <h1 class="font-serif text-2xl sm:text-3xl font-semibold text-ink leading-tight">
+        {{ sorteio.nome }}
+      </h1>
+    </div>
+    <div class="rounded-xl bg-cream border border-borderwarm px-3.5 py-2 text-right">
+      <p class="text-[11px] uppercase tracking-wider text-muted font-medium">Teto do presente</p>
+      <p class="font-serif text-lg font-semibold text-ink">{{ sorteio.teto_formatado }}</p>
+    </div>
+  </div>
+
+  <div class="mt-4 pt-4 border-t border-borderwarm flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+    <div class="flex items-center gap-3 text-muted">
+      <span><strong class="text-ink">{{ total_participantes }}</strong> participantes</span>
+      <span aria-hidden="true">·</span>
+      <span><strong class="text-sage">{{ total_visualizados }}</strong> de {{ total_participantes }} visualizaram</span>
+    </div>
+
+    <button
+      type="button"
+      id="btn-copiar-painel"
+      data-copy-link="{{ request.build_absolute_uri }}"
+      class="inline-flex items-center gap-1.5 text-xs font-medium text-ink hover:text-terracotta-dark px-3 py-1.5 rounded-xl bg-linen/70 border border-borderwarm transition cursor-pointer"
+    >
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+      </svg>
+      <span>Copiar link deste painel</span>
+    </button>
+  </div>
+</section>
+
+<div class="mb-5 rounded-2xl bg-linen/80 border border-borderwarm px-4 py-3.5 flex items-start gap-3">
+  <svg class="w-4 h-4 text-sage shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+    <path d="m2 2 20 20" />
+  </svg>
+  <p class="text-xs sm:text-sm text-muted leading-relaxed">
+    <strong class="font-semibold text-ink">Privacidade estrita:</strong> os pares sorteados permanecem ocultos aqui para que você também possa participar sem spoilers.
+  </p>
+</div>
+
+<section class="space-y-3 mb-6">
+  <div class="flex items-center justify-between px-1">
+    <h2 class="font-serif text-lg font-semibold text-ink">Links individuais</h2>
+    <span class="text-xs text-muted">Envie um por pessoa</span>
+  </div>
+
+  {% for p in participantes %}
+    <article class="bg-white border border-borderwarm rounded-2xl p-4 sm:p-5 stationery-card">
+      <div class="flex items-center justify-between gap-3 mb-3.5">
+        <div class="min-w-0">
+          <h3 class="font-semibold text-base sm:text-lg text-ink truncate">{{ p.nome }}</h3>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          {% if p.visualizado %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sage-soft text-sage border border-sage/20">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              Visualizado
+            </span>
+          {% else %}
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-linen text-muted border border-borderwarm">
+              <span class="w-1.5 h-1.5 rounded-full bg-muted/60"></span>
+              Ainda não abriu
+            </span>
+          {% endif %}
+
+          {% if pode_remover %}
+            <button
+              type="button"
+              class="btn-abrir-modal-remover w-8 h-8 rounded-xl border border-borderwarm text-muted hover:text-terracotta-dark hover:border-terracotta/40 flex items-center justify-center transition cursor-pointer"
+              data-remove-url="{% url 'sorteio:remover_participante' uuid_admin=sorteio.uuid_admin uuid_participante=p.uuid_participante %}"
+              data-participant-name="{{ p.nome }}"
+              title="Remover {{ p.nome }}"
+              aria-label="Remover {{ p.nome }}"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+              </svg>
+            </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          data-copy-link="{{ p.link_revelacao }}"
+          class="btn-copiar-link w-full rounded-xl border border-borderwarm bg-cream hover:bg-linen px-4 py-2.5 text-sm font-medium text-ink inline-flex items-center justify-center gap-2 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+          </svg>
+          <span class="label-copiar">Copiar Link</span>
+        </button>
+
+        <a
+          href="{{ p.whatsapp_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="w-full rounded-xl bg-sage hover:bg-sage-dark text-white px-4 py-2.5 text-sm font-medium inline-flex items-center justify-center gap-2 sage-button"
+        >
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
+          </svg>
+          Enviar no WhatsApp
+        </a>
+      </div>
+    </article>
+  {% endfor %}
+</section>
+
+<section class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 stationery-card space-y-5">
+  <div>
+    <h2 class="font-serif text-lg font-semibold text-ink">Ajustar participantes ou sortear novamente</h2>
+    <p class="mt-1 text-xs sm:text-sm text-muted">
+      Precisa incluir alguém de última hora ou refazer os pares antes de abrirem os links?
+    </p>
+  </div>
+
+  <form
+    method="post"
+    action="{% url 'sorteio:adicionar_participante' uuid_admin=sorteio.uuid_admin %}"
+    class="flex flex-col sm:flex-row gap-2.5"
+  >
+    {% csrf_token %}
+    <input
+      type="text"
+      name="nome"
+      maxlength="80"
+      required
+      placeholder="Nome do novo participante"
+      class="flex-1 rounded-xl border border-borderwarm bg-cream/40 px-4 py-2.5 text-sm sm:text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+    />
+    <button
+      type="submit"
+      class="rounded-xl border border-borderwarm bg-linen hover:bg-borderwarm/70 px-4 py-2.5 text-sm font-medium text-ink transition cursor-pointer shrink-0"
+    >
+      Adicionar e resortear
+    </button>
+  </form>
+
+  <div class="pt-4 border-t border-borderwarm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <p class="text-xs text-muted">
+      Ao refazer o sorteio, novos pares são gerados e todos os status voltam para "Ainda não abriu".
+    </p>
+    <button
+      type="button"
+      id="btn-abrir-modal-refazer"
+      class="rounded-xl border border-terracotta/40 bg-terracotta/10 hover:bg-terracotta hover:text-white text-terracotta-dark font-medium text-sm px-4 py-2.5 transition cursor-pointer shrink-0"
+    >
+      Refazer Sorteio
+    </button>
+  </div>
+</section>
+
+<!-- Modal de confirmação: Refazer Sorteio -->
+<div
+  id="modal-refazer"
+  class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/45"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-refazer-titulo"
+>
+  <div class="w-full max-w-md bg-white border border-borderwarm rounded-2xl p-6 stationery-card">
+    <h3 id="modal-refazer-titulo" class="font-serif text-xl font-semibold text-ink">
+      Refazer o sorteio agora?
+    </h3>
+    <p class="mt-2 text-sm text-muted leading-relaxed">
+      Novos pares serão sorteados em ciclo único.
+      {% if total_visualizados > 0 %}
+        <strong class="text-terracotta-dark font-medium">Atenção: {{ total_visualizados }} participante(s) já visualizaram o resultado anterior</strong> — será necessário avisar para abrirem o link novamente.
+      {% else %}
+        Todos os status continuarão como "Ainda não abriu" e os links dos participantes permanecem os mesmos.
+      {% endif %}
+    </p>
+
+    <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+      <button
+        type="button"
+        data-close-modal="modal-refazer"
+        class="rounded-xl border border-borderwarm bg-white hover:bg-linen px-4 py-2.5 text-sm font-medium text-ink transition cursor-pointer"
+      >
+        Cancelar
+      </button>
+      <form method="post" action="{% url 'sorteio:refazer_sorteio' uuid_admin=sorteio.uuid_admin %}">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="w-full sm:w-auto rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm px-5 py-2.5 stationery-button cursor-pointer"
+        >
+          Sim, refazer sorteio
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de confirmação: Remover Participante -->
+<div
+  id="modal-remover"
+  class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/45"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="modal-remover-titulo"
+>
+  <div class="w-full max-w-md bg-white border border-borderwarm rounded-2xl p-6 stationery-card">
+    <h3 id="modal-remover-titulo" class="font-serif text-xl font-semibold text-ink">
+      Remover participante?
+    </h3>
+    <p class="mt-2 text-sm text-muted leading-relaxed">
+      Você está prestes a remover <strong id="modal-remover-nome" class="text-ink"></strong>. O sorteio será refeito automaticamente para manter o ciclo fechado.
+    </p>
+
+    <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5">
+      <button
+        type="button"
+        data-close-modal="modal-remover"
+        class="rounded-xl border border-borderwarm bg-white hover:bg-linen px-4 py-2.5 text-sm font-medium text-ink transition cursor-pointer"
+      >
+        Cancelar
+      </button>
+      <form id="form-remover-participante" method="post" action="">
+        {% csrf_token %}
+        <button
+          type="submit"
+          class="w-full sm:w-auto rounded-xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-sm px-5 py-2.5 stationery-button cursor-pointer"
+        >
+          Remover e resortear
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    async function copiarTexto(texto) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(texto);
+        return;
+      }
+      const textarea = document.createElement("textarea");
+      textarea.value = texto;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
+
+    document.querySelectorAll(".btn-copiar-link").forEach((btn) => {
+      const label = btn.querySelector(".label-copiar");
+      let timer = null;
+
+      btn.addEventListener("click", async () => {
+        try {
+          await copiarTexto(btn.dataset.copyLink);
+          label.textContent = "Copiado!";
+          btn.classList.remove("bg-cream", "hover:bg-linen", "text-ink", "border-borderwarm");
+          btn.classList.add("bg-sage-soft", "text-sage-dark", "border-sage/30");
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            label.textContent = "Copiar Link";
+            btn.classList.remove("bg-sage-soft", "text-sage-dark", "border-sage/30");
+            btn.classList.add("bg-cream", "hover:bg-linen", "text-ink", "border-borderwarm");
+          }, 2400);
+        } catch (err) {
+          label.textContent = "Erro ao copiar";
+        }
+      });
+    });
+
+    const btnCopiarPainel = document.getElementById("btn-copiar-painel");
+    if (btnCopiarPainel) {
+      const span = btnCopiarPainel.querySelector("span");
+      btnCopiarPainel.addEventListener("click", async () => {
+        await copiarTexto(btnCopiarPainel.dataset.copyLink);
+        span.textContent = "Link do painel copiado!";
+        setTimeout(() => {
+          span.textContent = "Copiar link deste painel";
+        }, 2400);
+      });
+    }
+
+    function abrirModal(modal) {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function fecharModal(modal) {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    const modalRefazer = document.getElementById("modal-refazer");
+    const btnAbrirRefazer = document.getElementById("btn-abrir-modal-refazer");
+    if (btnAbrirRefazer && modalRefazer) {
+      btnAbrirRefazer.addEventListener("click", () => abrirModal(modalRefazer));
+    }
+
+    const modalRemover = document.getElementById("modal-remover");
+    const formRemover = document.getElementById("form-remover-participante");
+    const nomeRemover = document.getElementById("modal-remover-nome");
+    document.querySelectorAll(".btn-abrir-modal-remover").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        formRemover.action = btn.dataset.removeUrl;
+        nomeRemover.textContent = btn.dataset.participantName;
+        abrirModal(modalRemover);
+      });
+    });
+
+    document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const modal = document.getElementById(btn.dataset.closeModal);
+        if (modal) fecharModal(modal);
+      });
+    });
+
+    [modalRefazer, modalRemover].forEach((modal) => {
+      if (!modal) return;
+      modal.addEventListener("click", (event) => {
+        if (event.target === modal) fecharModal(modal);
+      });
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,297 @@
+{% extends "sorteio/base.html" %}
+
+{% block title %}Criar Sorteio · Amigo Secreto{% endblock %}
+
+{% block content %}
+<section class="mb-6 sm:mb-8">
+  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-linen border border-borderwarm text-xs font-medium text-muted mb-3">
+    Simples, rápido e sem cadastro
+  </span>
+  <h1 class="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-tight">
+    Organize seu Amigo Secreto sem spoilers
+  </h1>
+  <p class="mt-2.5 text-sm sm:text-base text-muted leading-relaxed">
+    Crie a lista de participantes, gere links secretos individuais e envie pelo WhatsApp. Nem você saberá quem tirou quem.
+  </p>
+</section>
+
+<section class="bg-white border border-borderwarm rounded-2xl p-5 sm:p-7 stationery-card">
+  <form method="post" novalidate id="form-criar-sorteio" class="space-y-5">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="rounded-xl border border-terracotta/30 bg-terracotta/10 px-4 py-3 text-sm text-terracotta-dark">
+        {% for erro in form.non_field_errors %}
+          <p>{{ erro }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div>
+      <label for="id_nome" class="block text-sm font-medium text-ink mb-1.5">
+        Nome do Sorteio
+      </label>
+      <input
+        type="text"
+        name="nome"
+        id="id_nome"
+        maxlength="120"
+        required
+        value="{{ form.nome.value|default_if_none:'' }}"
+        placeholder="Ex: Amigo Secreto da Família 2026"
+        class="w-full rounded-xl border {% if form.nome.errors %}border-terracotta{% else %}border-borderwarm{% endif %} bg-cream/40 px-4 py-3 text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+      />
+      {% if form.nome.errors %}
+        <p class="mt-1.5 text-xs font-medium text-terracotta-dark">{{ form.nome.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="id_teto_gastos" class="block text-sm font-medium text-ink mb-1.5">
+          Valor Máximo do Presente
+        </label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-sm font-medium text-muted pointer-events-none">
+            R$
+          </span>
+          <input
+            type="text"
+            name="teto_gastos"
+            id="id_teto_gastos"
+            inputmode="decimal"
+            required
+            value="{{ form.teto_gastos.value|default_if_none:'' }}"
+            placeholder="100,00"
+            class="w-full rounded-xl border {% if form.teto_gastos.errors %}border-terracotta{% else %}border-borderwarm{% endif %} bg-cream/40 pl-10 pr-4 py-3 text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+          />
+        </div>
+        {% if form.teto_gastos.errors %}
+          <p class="mt-1.5 text-xs font-medium text-terracotta-dark">{{ form.teto_gastos.errors.0 }}</p>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="id_senha" class="block text-sm font-medium text-ink mb-1.5">
+          Senha do Organizador
+        </label>
+        <div class="relative">
+          <input
+            type="password"
+            name="senha"
+            id="id_senha"
+            minlength="4"
+            maxlength="64"
+            required
+            placeholder="Mínimo 4 dígitos"
+            class="w-full rounded-xl border {% if form.senha.errors %}border-terracotta{% else %}border-borderwarm{% endif %} bg-cream/40 pl-4 pr-12 py-3 text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+          />
+          <button
+            type="button"
+            data-toggle-password="id_senha"
+            aria-label="Mostrar ou ocultar senha"
+            class="absolute inset-y-0 right-0 px-3.5 flex items-center text-xs font-medium text-muted hover:text-ink"
+          >
+            Ver
+          </button>
+        </div>
+        {% if form.senha.errors %}
+          <p class="mt-1.5 text-xs font-medium text-terracotta-dark">{{ form.senha.errors.0 }}</p>
+        {% else %}
+          <p class="mt-1.5 text-xs text-muted">Para acessar o painel do sorteio depois.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-borderwarm">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-semibold text-ink">Participantes</h2>
+          <p class="text-xs text-muted">Mínimo de {{ minimo_participantes }} pessoas</p>
+        </div>
+        <span
+          id="contador-participantes"
+          class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-linen text-muted border border-borderwarm"
+        >
+          {{ participantes_preenchidos|length }} campos
+        </span>
+      </div>
+
+      {% if erros_participantes %}
+        <div class="mb-3 rounded-xl border border-terracotta/30 bg-terracotta/10 px-4 py-3 text-xs sm:text-sm text-terracotta-dark space-y-1">
+          {% for erro in erros_participantes %}
+            <p>{{ erro }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div id="lista-participantes" class="space-y-2.5">
+        {% for nome_participante in participantes_preenchidos %}
+          <div class="participante-item flex items-center gap-2">
+            <span class="participante-indice w-7 h-7 shrink-0 rounded-lg bg-linen border border-borderwarm text-xs font-semibold text-muted flex items-center justify-center">
+              {{ forloop.counter }}
+            </span>
+            <input
+              type="text"
+              name="participantes"
+              maxlength="80"
+              value="{{ nome_participante }}"
+              placeholder="Nome do participante"
+              class="participante-input flex-1 rounded-xl border border-borderwarm bg-cream/40 px-3.5 py-2.5 text-sm sm:text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+            />
+            <button
+              type="button"
+              class="btn-remover-participante w-9 h-9 shrink-0 rounded-xl border border-borderwarm bg-white text-muted hover:text-terracotta-dark hover:border-terracotta/40 flex items-center justify-center transition disabled:opacity-35 disabled:pointer-events-none"
+              aria-label="Remover participante"
+              title="Remover participante"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+
+      <button
+        type="button"
+        id="btn-adicionar-participante"
+        class="mt-3 w-full rounded-xl border border-dashed border-borderwarm bg-cream/60 hover:bg-linen/70 hover:border-muted/40 px-4 py-2.5 text-sm font-medium text-ink inline-flex items-center justify-center gap-2 transition"
+      >
+        <svg class="w-4 h-4 text-terracotta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
+        </svg>
+        Adicionar participante
+      </button>
+    </div>
+
+    <div class="pt-2">
+      <button
+        type="submit"
+        class="w-full rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-base px-6 py-3.5 stationery-button cursor-pointer"
+      >
+        Realizar Sorteio e Gerar Links
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3">
+  <div class="rounded-2xl bg-white/80 border border-borderwarm p-4">
+    <p class="text-xs font-semibold text-terracotta uppercase tracking-wider mb-1">1. Ciclo único</p>
+    <p class="text-xs text-muted leading-relaxed">Todos formam um único círculo fechado, sem subgrupos isolados.</p>
+  </div>
+  <div class="rounded-2xl bg-white/80 border border-borderwarm p-4">
+    <p class="text-xs font-semibold text-terracotta uppercase tracking-wider mb-1">2. Envio direto</p>
+    <p class="text-xs text-muted leading-relaxed">Cada pessoa recebe seu link exclusivo para abrir no celular.</p>
+  </div>
+  <div class="rounded-2xl bg-white/80 border border-borderwarm p-4">
+    <p class="text-xs font-semibold text-terracotta uppercase tracking-wider mb-1">3. Sem spoilers</p>
+    <p class="text-xs text-muted leading-relaxed">O organizador acompanha quem já abriu sem ver os pares.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const MINIMO = {{ minimo_participantes }};
+    const lista = document.getElementById("lista-participantes");
+    const btnAdicionar = document.getElementById("btn-adicionar-participante");
+    const contador = document.getElementById("contador-participantes");
+
+    function atualizarEstadoLista() {
+      const itens = lista.querySelectorAll(".participante-item");
+      const preenchidos = Array.from(itens).filter(
+        (el) => el.querySelector(".participante-input").value.trim().length > 0
+      ).length;
+
+      contador.textContent =
+        preenchidos > 0
+          ? `${preenchidos} ${preenchidos === 1 ? "nome" : "nomes"}`
+          : `${itens.length} campos`;
+
+      itens.forEach((item, index) => {
+        item.querySelector(".participante-indice").textContent = String(index + 1);
+        const btnRemover = item.querySelector(".btn-remover-participante");
+        btnRemover.disabled = itens.length <= MINIMO;
+      });
+    }
+
+    function criarItemParticipante(valor = "") {
+      const wrapper = document.createElement("div");
+      wrapper.className = "participante-item flex items-center gap-2";
+      wrapper.innerHTML = `
+        <span class="participante-indice w-7 h-7 shrink-0 rounded-lg bg-linen border border-borderwarm text-xs font-semibold text-muted flex items-center justify-center"></span>
+        <input
+          type="text"
+          name="participantes"
+          maxlength="80"
+          placeholder="Nome do participante"
+          class="participante-input flex-1 rounded-xl border border-borderwarm bg-cream/40 px-3.5 py-2.5 text-sm sm:text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+        />
+        <button
+          type="button"
+          class="btn-remover-participante w-9 h-9 shrink-0 rounded-xl border border-borderwarm bg-white text-muted hover:text-terracotta-dark hover:border-terracotta/40 flex items-center justify-center transition disabled:opacity-35 disabled:pointer-events-none"
+          aria-label="Remover participante"
+          title="Remover participante"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      `;
+      const input = wrapper.querySelector(".participante-input");
+      input.value = valor;
+      return wrapper;
+    }
+
+    btnAdicionar.addEventListener("click", () => {
+      const novoItem = criarItemParticipante();
+      lista.appendChild(novoItem);
+      atualizarEstadoLista();
+      novoItem.querySelector(".participante-input").focus();
+    });
+
+    lista.addEventListener("click", (event) => {
+      const btn = event.target.closest(".btn-remover-participante");
+      if (!btn || btn.disabled) return;
+      const item = btn.closest(".participante-item");
+      if (item && lista.querySelectorAll(".participante-item").length > MINIMO) {
+        item.remove();
+        atualizarEstadoLista();
+      }
+    });
+
+    lista.addEventListener("input", atualizarEstadoLista);
+
+    lista.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target.classList.contains("participante-input")) {
+        event.preventDefault();
+        const inputs = Array.from(lista.querySelectorAll(".participante-input"));
+        const idx = inputs.indexOf(event.target);
+        if (idx === inputs.length - 1) {
+          btnAdicionar.click();
+        } else if (idx >= 0) {
+          inputs[idx + 1].focus();
+        }
+      }
+    });
+
+    document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.togglePassword);
+        if (!input) return;
+        const mostrar = input.type === "password";
+        input.type = mostrar ? "text" : "password";
+        btn.textContent = mostrar ? "Ocultar" : "Ver";
+      });
+    });
+
+    atualizarEstadoLista();
+  })();
+</script>
+{% endblock %}

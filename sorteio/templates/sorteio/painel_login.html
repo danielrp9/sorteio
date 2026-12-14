@@ -1,0 +1,71 @@
+{% extends "sorteio/base.html" %}
+
+{% block title %}Acesso ao Painel · {{ sorteio.nome }}{% endblock %}
+
+{% block content %}
+<div class="bg-white border border-borderwarm rounded-2xl p-6 sm:p-8 stationery-card max-w-md mx-auto mt-4">
+  <div class="w-11 h-11 rounded-2xl bg-linen border border-borderwarm flex items-center justify-center text-terracotta mb-4">
+    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  </div>
+
+  <p class="text-xs font-medium uppercase tracking-wider text-muted mb-1">Painel do Organizador</p>
+  <h1 class="font-serif text-2xl font-semibold text-ink leading-snug">{{ sorteio.nome }}</h1>
+  <p class="mt-2 text-sm text-muted">
+    Digite a senha de administração definida na criação do sorteio para acessar os links dos participantes.
+  </p>
+
+  <form method="post" class="mt-6 space-y-4">
+    {% csrf_token %}
+    <div>
+      <label for="id_senha" class="block text-sm font-medium text-ink mb-1.5">
+        Senha de Administração
+      </label>
+      <div class="relative">
+        <input
+          type="password"
+          name="senha"
+          id="id_senha"
+          required
+          autofocus
+          placeholder="Digite sua senha"
+          class="w-full rounded-xl border {% if form.senha.errors %}border-terracotta{% else %}border-borderwarm{% endif %} bg-cream/40 pl-4 pr-14 py-3 text-base text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-terracotta/30 focus:border-terracotta transition"
+        />
+        <button
+          type="button"
+          data-toggle-password="id_senha"
+          class="absolute inset-y-0 right-0 px-3.5 flex items-center text-xs font-medium text-muted hover:text-ink"
+        >
+          Ver
+        </button>
+      </div>
+      {% if form.senha.errors %}
+        <p class="mt-1.5 text-xs font-medium text-terracotta-dark">{{ form.senha.errors.0 }}</p>
+      {% endif %}
+    </div>
+
+    <button
+      type="submit"
+      class="w-full rounded-2xl bg-terracotta hover:bg-terracotta-dark text-white font-semibold text-base px-6 py-3 stationery-button cursor-pointer"
+    >
+      Entrar no Painel
+    </button>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = document.getElementById(btn.dataset.togglePassword);
+      if (!input) return;
+      const mostrar = input.type === "password";
+      input.type = mostrar ? "text" : "password";
+      btn.textContent = mostrar ? "Ocultar" : "Ver";
+    });
+  });
+</script>
+{% endblock %}

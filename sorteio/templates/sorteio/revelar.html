@@ -1,0 +1,158 @@
+{% extends "sorteio/base.html" %}
+
+{% block title %}{{ sorteio.nome }} · Revelar Amigo Secreto{% endblock %}
+
+{% block header %}
+<header class="w-full">
+  <div class="max-w-xl mx-auto px-4 pt-6 pb-2 flex items-center justify-center">
+    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-borderwarm text-xs font-medium text-muted shadow-sm">
+      <span class="w-2 h-2 rounded-full bg-terracotta"></span>
+      {{ sorteio.nome }}
+    </span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+  <section class="text-center mb-6 sm:mb-7">
+    <h1 class="font-serif text-2xl sm:text-3xl font-semibold text-ink leading-snug">
+      Olá, {{ participante.nome }}!
+    </h1>
+    <p class="mt-2 text-sm sm:text-base text-muted leading-relaxed">
+      Toque no card abaixo para descobrir seu amigo secreto
+    </p>
+    <div class="mt-3 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-linen border border-borderwarm text-xs sm:text-sm text-ink">
+      <span class="text-muted">Valor máximo do presente:</span>
+      <strong class="font-semibold">{{ sorteio.teto_formatado }}</strong>
+    </div>
+  </section>
+
+  <form id="csrf-form" class="hidden">
+    {% csrf_token %}
+  </form>
+
+  <div class="flip-scene">
+    <button
+      type="button"
+      id="card-revelacao"
+      data-confirm-url="{% url 'sorteio:confirmar_revelacao' uuid_participante=participante.uuid_participante %}"
+      aria-pressed="false"
+      class="flip-card w-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-terracotta rounded-2xl"
+    >
+      <!-- Frente do card (nome oculto para evitar curiosos) -->
+      <div class="flip-face bg-white border border-borderwarm rounded-2xl p-5 sm:p-6 stationery-card flex flex-col">
+        <div class="flex-1 rounded-xl border border-dashed border-borderwarm bg-cream/60 p-6 flex flex-col items-center justify-center text-center">
+          <div class="w-14 h-14 rounded-2xl bg-terracotta text-white flex items-center justify-center shadow-sm mb-4">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8" />
+              <path d="M2 7h20v5H2z" />
+              <path d="M12 22V7" />
+              <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+              <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+            </svg>
+          </div>
+          <span id="card-frente-titulo" class="font-serif text-xl font-semibold text-ink">
+            Toque para revelar
+          </span>
+          <p class="mt-1.5 text-xs sm:text-sm text-muted max-w-[240px]">
+            Certifique-se de que ninguém está olhando para a tela antes de abrir.
+          </p>
+        </div>
+      </div>
+
+      <!-- Verso do card (nome revelado) -->
+      <div class="flip-face flip-face-back bg-white border border-sage/35 rounded-2xl p-5 sm:p-6 stationery-card flex flex-col">
+        <div class="flex-1 rounded-xl border border-sage/25 bg-sage-soft/75 p-6 flex flex-col items-center justify-center text-center">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-sage/25 text-xs font-medium text-sage mb-3">
+            Seu amigo secreto é
+          </span>
+          <p
+            id="nome-sorteado"
+            class="font-serif text-3xl sm:text-4xl font-semibold text-ink tracking-tight break-words max-w-full"
+          >
+            ...
+          </p>
+          <div class="w-12 h-px bg-sage/30 my-4"></div>
+          <p class="text-xs sm:text-sm text-muted">
+            Lembrete do teto: <strong class="text-ink">{{ sorteio.teto_formatado }}</strong>
+          </p>
+          <span class="mt-4 text-xs font-medium text-sage-dark underline underline-offset-4">
+            Toque novamente para ocultar
+          </span>
+        </div>
+      </div>
+    </button>
+  </div>
+
+  <p id="erro-revelacao" class="hidden mt-4 text-center text-sm font-medium text-terracotta-dark"></p>
+</div>
+{% endblock %}
+
+{% block footer %}
+<p>Link pessoal e intransferível · {{ sorteio.nome }}</p>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const card = document.getElementById("card-revelacao");
+    const nomeEl = document.getElementById("nome-sorteado");
+    const tituloFrente = document.getElementById("card-frente-titulo");
+    const erroEl = document.getElementById("erro-revelacao");
+    const csrfToken = document.querySelector("#csrf-form input[name=csrfmiddlewaretoken]").value;
+
+    let nomeCarregado = null;
+    let carregando = false;
+
+    card.addEventListener("click", async () => {
+      if (carregando) return;
+
+      const jaVirado = card.classList.contains("is-flipped");
+      if (jaVirado) {
+        card.classList.remove("is-flipped");
+        card.setAttribute("aria-pressed", "false");
+        return;
+      }
+
+      if (nomeCarregado) {
+        card.classList.add("is-flipped");
+        card.setAttribute("aria-pressed", "true");
+        return;
+      }
+
+      carregando = true;
+      erroEl.classList.add("hidden");
+      tituloFrente.textContent = "Abrindo envelope...";
+
+      try {
+        const resposta = await fetch(card.dataset.confirmUrl, {
+          method: "POST",
+          headers: {
+            "X-CSRFToken": csrfToken,
+            "Accept": "application/json",
+          },
+          credentials: "same-origin",
+        });
+
+        const dados = await resposta.json();
+        if (!resposta.ok || !dados.amigo_nome) {
+          throw new Error(dados.erro || "Não foi possível revelar seu amigo secreto.");
+        }
+
+        nomeCarregado = dados.amigo_nome;
+        nomeEl.textContent = nomeCarregado;
+        tituloFrente.textContent = "Toque para revelar";
+        card.classList.add("is-flipped");
+        card.setAttribute("aria-pressed", "true");
+      } catch (err) {
+        tituloFrente.textContent = "Toque para revelar";
+        erroEl.textContent = err.message || "Falha de conexão. Tente tocar novamente.";
+        erroEl.classList.remove("hidden");
+      } finally {
+        carregando = false;
+      }
+    });
+  })();
+</script>
+{% endblock %}
